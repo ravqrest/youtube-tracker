@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Kanal Karşılaştırma</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0f0f0f;
+            color: #fff;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff0000, #cc0000);
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(255, 0, 0, 0.3);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        .search-section {
+            max-width: 800px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 14px 20px;
+            border: 2px solid #333;
+            border-radius: 25px;
+            background: #1a1a1a;
+            color: #fff;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .search-box input:focus {
+            border-color: #ff0000;
+        }
+
+        .search-box input::placeholder {
+            color: #666;
+        }
+
+        .search-box button {
+            padding: 14px 30px;
+            background: #ff0000;
+            color: #fff;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.1s;
+            font-weight: 600;
+        }
+
+        .search-box button:hover {
+            background: #cc0000;
+            transform: scale(1.02);
+        }
+
+        .search-results {
+            margin-top: 15px;
+            background: #1a1a1a;
+            border-radius: 12px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .search-result-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+            border-bottom: 1px solid #2a2a2a;
+        }
+
+        .search-result-item:hover {
+            background: #2a2a2a;
+        }
+
+        .search-result-item img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin-right: 12px;
+        }
+
+        .search-result-item .info {
+            flex: 1;
+        }
+
+        .search-result-item .info .name {
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .search-result-item .info .desc {
+            font-size: 12px;
+            color: #888;
+            margin-top: 2px;
+        }
+
+        .search-result-item .add-btn {
+            background: #ff0000;
+            border: none;
+            color: white;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .search-result-item .add-btn:hover {
+            background: #cc0000;
+        }
+
+        /* Tracked channels */
+        .tracked-section {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .tracked-section h2 {
+            font-size: 22px;
+            margin-bottom: 20px;
+            color: #ff4444;
+        }
+
+        .channels-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .channel-card {
+            background: #1a1a1a;
+            border-radius: 16px;
+            padding: 24px;
+            position: relative;
+            border: 1px solid #2a2a2a;
+            transition: border-color 0.3s, transform 0.2s;
+        }
+
+        .channel-card:hover {
+            border-color: #ff0000;
+            transform: translateY(-2px);
+        }
+
+        .channel-card .remove-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: none;
+            border: none;
+            color: #666;
+            font-size: 20px;
+            cursor: pointer;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: all 0.2s;
+        }
+
+        .channel-card .remove-btn:hover {
+            background: #ff000033;
+            color: #ff0000;
+        }
+
+        .channel-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .channel-header img {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            margin-right: 14px;
+            border: 2px solid #333;
+        }
+
+        .channel-header .title {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .stats-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .stat-box {
+            flex: 1;
+            background: #0f0f0f;
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .stat-box .label {
+            font-size: 11px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .stat-box .value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #ff4444;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-box .value.subs {
+            color: #ff4444;
+        }
+
+        .stat-box .value.views {
+            color: #4488ff;
+        }
+
+        /* Live indicator */
+        .live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #ff000022;
+            color: #ff4444;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: #ff0000;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* Charts */
+        .charts-section {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .chart-container {
+            background: #1a1a1a;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid #2a2a2a;
+        }
+
+        .chart-container h3 {
+            font-size: 18px;
+            margin-bottom: 16px;
+            color: #ccc;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+
+        /* Update timer */
+        .update-bar {
+            max-width: 800px;
+            margin: 0 auto 10px;
+            padding: 0 20px;
+            text-align: center;
+            font-size: 13px;
+            color: #666;
+        }
+
+        /* No channels message */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #555;
+        }
+
+        .empty-state .icon {
+            font-size: 60px;
+            margin-bottom: 16px;
+        }
+
+        .empty-state p {
+            font-size: 16px;
+        }
+
+        /* Comparison table */
+        .comparison-section {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #1a1a1a;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .comparison-table th {
+            background: #2a2a2a;
+            padding: 14px 16px;
+            text-align: left;
+            font-size: 13px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .comparison-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #2a2a2a;
+            font-size: 15px;
+        }
+
+        .comparison-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .comparison-table .channel-name {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .comparison-table .channel-name img {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+        }
+
+        .rank {
+            font-size: 20px;
+            font-weight: 800;
+            color: #ff4444;
+        }
+
+        /* Loading spinner */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #333;
+            border-top-color: #ff0000;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-msg {
+            background: #ff000022;
+            color: #ff6666;
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 14px;
+            display: none;
+        }
+
+        @media (max-width: 600px) {
+            .channels-grid {
+                grid-template-columns: 1fr;
+            }
+            .header h1 {
+                font-size: 20px;
+            }
+            .stat-box .value {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>📊 YouTube Kanal Karşılaştırma</h1>
+    <p>Kanalları ara, ekle ve canlı takip et</p>
+</div>
+
+<div class="search-section">
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="YouTube kanalı ara... (örn: MrBeast, Enes Batur)" />
+        <button onclick="searchChannels()">🔍 Ara</button>
+    </div>
+    <div id="searchResults" class="search-results"></div>
+    <div id="errorMsg" class="error-msg"></div>
+</div>
+
+<div id="updateBar" class="update-bar" style="display:none">
+    <span class="live-dot" style="display:inline-block; width:8px; height:8px; background:#ff0000; border-radius:50%; animation:pulse 1.5s infinite;"></span>
+    Canlı takip açık — her <strong>30 saniye</strong>de güncellenir | Son güncelleme: <span id="lastUpdate">-</span>
+</div>
+
+<div class="tracked-section">
+    <div id="channelsGrid" class="channels-grid"></div>
+</div>
+
+<!-- Karşılaştırma Tablosu -->
+<div id="comparisonSection" class="comparison-section" style="display:none">
+    <h2>📋 Karşılaştırma Sıralaması</h2>
+    <table class="comparison-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Kanal</th>
+                <th>Abone</th>
+                <th>İzlenme</th>
+                <th>Video</th>
+            </tr>
+        </thead>
+        <tbody id="comparisonBody"></tbody>
+    </table>
+</div>
+
+<!-- Grafikler -->
+<div id="chartsSection" class="charts-section" style="display:none">
+    <div class="chart-container">
+        <h3>📈 Abone Sayısı Değişimi</h3>
+        <div class="chart-wrapper">
+            <canvas id="subsChart"></canvas>
+        </div>
+    </div>
+    <div class="chart-container">
+        <h3>👁️ Toplam İzlenme Değişimi</h3>
+        <div class="chart-wrapper">
+            <canvas id="viewsChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div id="emptyState" class="empty-state">
+    <div class="icon">🔍</div>
+    <p>Yukarıdan bir YouTube kanalı arayarak başla!</p>
+    <p style="margin-top:8px; font-size:13px; color:#444">Birden fazla kanal ekleyerek karşılaştırma yap</p>
+</div>
+
+<script>
+    // Takip edilen kanallar
+    let trackedChannels = {};  // {id: {title, thumbnail}}
+    let subsChart = null;
+    let viewsChart = null;
+    let updateInterval = null;
+
+    // Renk paleti
+    const colors = ['#ff4444', '#4488ff', '#44ff88', '#ffaa44', '#ff44aa', '#44aaff', '#aaff44', '#aa44ff'];
+
+    // Enter ile arama
+    document.getElementById('searchInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') searchChannels();
+    });
+
+    async function searchChannels() {
+        const query = document.getElementById('searchInput').value.trim();
+        if (!query) return;
+
+        const resultsDiv = document.getElementById('searchResults');
+        const errorDiv = document.getElementById('errorMsg');
+        errorDiv.style.display = 'none';
+        resultsDiv.style.display = 'block';
+        resultsDiv.innerHTML = '<div style="padding:16px;text-align:center"><div class="spinner"></div> Aranıyor...</div>';
+
+        try {
+            const resp = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
+            const data = await resp.json();
+
+            if (data.error) {
+                errorDiv.textContent = '⚠️ ' + data.error;
+                errorDiv.style.display = 'block';
+                resultsDiv.style.display = 'none';
+                return;
+            }
+
+            if (!data.channels || data.channels.length === 0) {
+                resultsDiv.innerHTML = '<div style="padding:16px;color:#888;text-align:center">Kanal bulunamadı</div>';
+                return;
+            }
+
+            resultsDiv.innerHTML = data.channels.map(ch => `
+                <div class="search-result-item" onclick="addChannel('${ch.id}', '${ch.title.replace(/'/g, "\\'")}', '${ch.thumbnail}')">
+                    <img src="${ch.thumbnail}" alt="${ch.title}">
+                    <div class="info">
+                        <div class="name">${ch.title}</div>
+                        <div class="desc">${ch.description}</div>
+                    </div>
+                    <button class="add-btn" ${trackedChannels[ch.id] ? 'disabled style="background:#333;color:#666"' : ''}>
+                        ${trackedChannels[ch.id] ? '✓ Eklendi' : '+ Ekle'}
+                    </button>
+                </div>
+            `).join('');
+        } catch (err) {
+            errorDiv.textContent = '⚠️ Bağlantı hatası: ' + err.message;
+            errorDiv.style.display = 'block';
+            resultsDiv.style.display = 'none';
+        }
+    }
+
+    function addChannel(id, title, thumbnail) {
+        if (trackedChannels[id]) return;
+
+        trackedChannels[id] = { title, thumbnail };
+        document.getElementById('searchResults').style.display = 'none';
+        document.getElementById('searchInput').value = '';
+        document.getElementById('emptyState').style.display = 'none';
+
+        updateStats();
+        startLiveTracking();
+    }
+
+    function removeChannel(id) {
+        delete trackedChannels[id];
+
+        if (Object.keys(trackedChannels).length === 0) {
+            document.getElementById('emptyState').style.display = 'block';
+            document.getElementById('comparisonSection').style.display = 'none';
+            document.getElementById('chartsSection').style.display = 'none';
+            document.getElementById('updateBar').style.display = 'none';
+            document.getElementById('channelsGrid').innerHTML = '';
+            stopLiveTracking();
+            return;
+        }
+
+        updateStats();
+    }
+
+    async function updateStats() {
+        const ids = Object.keys(trackedChannels).join(',');
+        if (!ids) return;
+
+        try {
+            const resp = await fetch(`/api/stats?ids=${ids}`);
+            const data = await resp.json();
+
+            if (data.error) {
+                console.error(data.error);
+                return;
+            }
+
+            renderChannelCards(data.channels);
+            renderComparison(data.channels);
+            renderCharts(data.channels);
+
+            document.getElementById('updateBar').style.display = 'block';
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('tr-TR');
+        } catch (err) {
+            console.error('Güncelleme hatası:', err);
+        }
+    }
+
+    function formatNumber(num) {
+        if (num >= 1_000_000_000) return (num / 1_000_000_000).toFixed(2) + ' Milyar';
+        if (num >= 1_000_000) return (num / 1_000_000).toFixed(2) + ' Milyon';
+        if (num >= 1_000) return (num / 1_000).toFixed(1) + ' Bin';
+        return num.toLocaleString('tr-TR');
+    }
+
+    function renderChannelCards(channels) {
+        const grid = document.getElementById('channelsGrid');
+        grid.innerHTML = channels.map(ch => `
+            <div class="channel-card">
+                <button class="remove-btn" onclick="removeChannel('${ch.id}')" title="Kaldır">✕</button>
+                <div class="channel-header">
+                    <img src="${ch.thumbnail}" alt="${ch.title}">
+                    <div class="title">${ch.title}</div>
+                </div>
+                <div class="live-badge"><div class="live-dot"></div> CANLI</div>
+                <div class="stats-row">
+                    <div class="stat-box">
+                        <div class="label">Abone</div>
+                        <div class="value subs">${formatNumber(ch.subscriberCount)}</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="label">İzlenme</div>
+                        <div class="value views">${formatNumber(ch.viewCount)}</div>
+                    </div>
+                </div>
+                <div class="stats-row">
+                    <div class="stat-box">
+                        <div class="label">Video Sayısı</div>
+                        <div class="value" style="color:#44ff88">${ch.videoCount.toLocaleString('tr-TR')}</div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function renderComparison(channels) {
+        if (channels.length < 2) {
+            document.getElementById('comparisonSection').style.display = 'none';
+            return;
+        }
+
+        // Aboneye göre sırala
+        const sorted = [...channels].sort((a, b) => b.subscriberCount - a.subscriberCount);
+
+        document.getElementById('comparisonSection').style.display = 'block';
+        document.getElementById('comparisonBody').innerHTML = sorted.map((ch, i) => `
+            <tr>
+                <td><span class="rank">${i + 1}</span></td>
+                <td>
+                    <div class="channel-name">
+                        <img src="${ch.thumbnail}">
+                        ${ch.title}
+                    </div>
+                </td>
+                <td style="color:#ff4444;font-weight:700">${formatNumber(ch.subscriberCount)}</td>
+                <td style="color:#4488ff;font-weight:700">${formatNumber(ch.viewCount)}</td>
+                <td>${ch.videoCount.toLocaleString('tr-TR')}</td>
+            </tr>
+        `).join('');
+    }
+
+    function renderCharts(channels) {
+        if (channels.length === 0) return;
+
+        document.getElementById('chartsSection').style.display = 'block';
+
+        const chartOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { 
+                    labels: { color: '#aaa', font: { size: 13 } }
+                }
+            },
+            scales: {
+                x: { 
+                    ticks: { color: '#666' },
+                    grid: { color: '#222' }
+                },
+                y: { 
+                    ticks: { color: '#666', callback: (v) => formatNumber(v) },
+                    grid: { color: '#222' }
+                }
+            }
+        };
+
+        // Abone grafiği
+        const subsCtx = document.getElementById('subsChart').getContext('2d');
+        if (subsChart) subsChart.destroy();
+
+        const subsDatasets = channels.map((ch, i) => ({
+            label: ch.title,
+            data: ch.history.map(h => h.subs),
+            borderColor: colors[i % colors.length],
+            backgroundColor: colors[i % colors.length] + '33',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 3
+        }));
+
+        const labels = channels[0].history.map(h => h.time);
+
+        subsChart = new Chart(subsCtx, {
+            type: 'line',
+            data: { labels, datasets: subsDatasets },
+            options: { ...chartOptions }
+        });
+
+        // İzlenme grafiği
+        const viewsCtx = document.getElementById('viewsChart').getContext('2d');
+        if (viewsChart) viewsChart.destroy();
+
+        const viewsDatasets = channels.map((ch, i) => ({
+            label: ch.title,
+            data: ch.history.map(h => h.views),
+            borderColor: colors[i % colors.length],
+            backgroundColor: colors[i % colors.length] + '33',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 3
+        }));
+
+        viewsChart = new Chart(viewsCtx, {
+            type: 'line',
+            data: { labels, datasets: viewsDatasets },
+            options: { ...chartOptions }
+        });
+    }
+
+    function startLiveTracking() {
+        if (updateInterval) return;
+        updateInterval = setInterval(updateStats, 30000); // 30 saniyede bir
+    }
+
+    function stopLiveTracking() {
+        if (updateInterval) {
+            clearInterval(updateInterval);
+            updateInterval = null;
+        }
+    }
+</script>
+
+</body>
+</html>
